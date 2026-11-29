@@ -17,7 +17,7 @@
 
   <div class="tags"><span>Optimization</span><span>AI</span><span>Agents</span><span>AppWorld</span></div>
   <h1>The Black-Box Approach, Part 2: Optimizing an AppWorld Coding Agent Without Touching It</h1>
-  <p class="subtitle">The first post optimized a customer-service agent's tools from the outside. This one asks
+  <p class="subtitle">The <a href="https://medium.com/@weit_36383/the-black-box-approach-optimizing-agent-capabilities-with-capevolve-without-modifying-the-agent-a875b85e442b">first post</a> optimized a customer-service agent's tools from the outside. This one asks
   the same question of a very different agent: one that writes and runs its own code.</p>
   <div class="byline"><div class="avatar"></div><div><b>Avi Weit</b> · 6 min read · Draft</div></div>
 
@@ -26,13 +26,12 @@
   <a href="https://github.com/skillberry-ai/skillberry-store">Skillberry Store</a>, the
   <a href="https://github.com/skillberry-ai/skillberry-agent">Skillberry Proxy-Agent</a> injects it into the
   agent's model calls, and the agent itself is never edited. On τ²-bench, the black-box approach measured
-  the same improvement as the direct approach, which edits the agent's files.</p>
+  a similar improvement to the direct approach, which edits the agent's files.</p>
 
-  <p>This post continues from there. The question is the same, but the agent is not: does the black-box
-  approach still work when the agent doesn't call tools at all, but <strong>writes Python code</strong>
-  against a world of apps?</p>
+  <p>This post discusses whether the black-box approach works well for a different agent: an
+    agent that writes <strong>code</strong> instead of calling tools.</p>
 
-  <p>It does. And when we take the black-box run's best candidate back into AppWorld, with no proxy and no
+  <p>According to our experiments, the black-box approach improves it. When we take the black-box run's best candidate back into AppWorld, with no proxy and no
   Skillberry, it lifts the score on its 10 tasks from 47% to 89%.</p>
 
   <figure>
@@ -47,79 +46,53 @@
     </div>
   </figure>
 
-  <div class="todo">TODO: Add the held-out test result (seed → best, both approaches).</div>
+  <h2>A different kind of an agent under test</h2>
 
-  <h2>A different kind of agent</h2>
-
-  <p><strong>What is AppWorld?</strong> <a href="https://appworld.dev">AppWorld</a> is a benchmark of everyday
+  <p><strong>What is AppWorld?</strong><br>
+  <a href="https://appworld.dev">AppWorld</a> is a benchmark of everyday
   tasks across nine simulated apps: Spotify, Venmo, a phone, a file system, notes and more. A task reads like
-  "Add a comment, 'Thanks!', to all the Venmo payments I received from my friends in the last 7 days". A REPL
+  "How long is my longest Spotify playlist, in minutes, rounded to the nearest number?". A REPL
   (Read–Eval–Print Loop) is an interactive coding shell, like Python's interactive shell: it reads your code, runs
   it, prints the result, and repeats. The agent solves the task by writing Python, step by step, in a REPL that holds
   the task's world, calling the apps' APIs. A task
   passes only if the world's final state passes AppWorld's own checks, and nothing else changed.</p>
 
-  <p>We used AppWorld's own <strong>ReAct code agent</strong>, exactly as it ships. Two things make it a harder
-  target for the black-box approach than a tool-calling agent:</p>
-  <ul>
-    <li><strong>Its prompt is its own.</strong> On every call, the agent sends AppWorld's stock prompt: its rules
-    and a long worked example of a conversation, 22 messages in all, before the actual task.</li>
-    <li><strong>Its tools are code.</strong> What helps this agent most is not a new tool schema but helper
-    functions injected into its REPL, and notes about the APIs.</li>
-  </ul>
+  <h2>How a candidate reaches the model in the AppWorld agent</h2>
 
-  <h2>How the black-box approach reaches a coding agent</h2>
+  <p>cap-evolve optimizes the same three things in both approaches: instructions.txt (the prompt), the REPL helpers and the
+  API notes. What differs is the way they reach the model.</p>
 
-  <p>cap-evolve optimizes the same three things in both approaches: the system prompt, the REPL helpers and the
-  API notes. Only the way they reach the agent differs.</p>
+  <p><strong>The prompt becomes a store skill.</strong> The skill's <code>SKILL.md</code> holds AppWorld's original
+  rules and worked example, and it is a <em>template</em> derived from the <a href="https://github.com/StonyBrookNLP/appworld/blob/42b5bcf3cd334fee33f0c37c02070a9f5807add5/experiments/prompts/react_code_agent/instructions.txt">policy instructions.txt</a>: it names the person the agent works for (name, email,
+  phone) through placeholders such as <code>{{ main_user.email }}</code>, where the Proxy-Agent fills in on each
+  request. Lints check every candidate before it runs: only those placeholders should exist, no hard-coded app or API names.</p>
 
-  <figure>
-    <img src="images/fig-blackbox-flow-appworld.png?v=5" alt="The AppWorld blackbox flow: AppWorld's ReAct code agent sends its prompt and headers to the Skillberry Proxy-Agent, which swaps the demo chat turns for store_skill as the system prompt, renders the SKILL.md template it gets from the Skillberry Store, and makes the upstream call to the real model; the agent runs each step's code in its trial's remote REPL service, the task's world and its Python REPL">
-    <figcaption>The agent calls the Proxy-Agent instead of the model. The Proxy-Agent swaps the agent's demo chat turns for the ones of the store skill, as the system prompt; the agent's code runs in its remote trial's AppWorld execution environment.</figcaption>
-  </figure>
+  <p><strong>The Proxy-Agent swaps the prompt.</strong> Since the agent under test sends AppWorld's original prompt, which also includes the demo conversation, the
+  Proxy-Agent needs to <em>drop</em> the
+  incoming history before the real task turn, and to <em>render</em> the skill with the values of the task.
+  The model then sees the optimized SKILL.md instead of the original prompt.</p>
 
-  <p><strong>The prompt becomes a store skill.</strong> The skill's <code>SKILL.md</code> holds AppWorld's stock
-  rules and worked example, and it is a <em>template</em>: it names the person the agent works for (name, email,
-  phone) through placeholders such as <code>{{ main_user.email }}</code>, which the Proxy-Agent fills in on each
-  request. One stored skill serves every task. Lints check every candidate before it runs: only those
-  placeholders, the app list kept word for word, no hard-coded app or API names.</p>
+  <p><strong>The tools go into a remote REPL.</strong> AppWorld already supports serving a task's world over HTTP, with
+  its own environment server. Each trial is associated with its own server (in a similar way to τ²-bench), and before the agent's first step the candidate's
+  helpers and API notes are loaded into that server's REPL. From then
+  on the agent finds them there.</p>
 
-  <p><strong>The Proxy-Agent swaps the prompt.</strong> Since the agent keeps sending its own stock prompt, the
-  Proxy-Agent gained two small, generic, opt-in features, switched on by request headers: it <em>drops</em> the
-  incoming history before the real task turn, and it <em>renders</em> the skill with the values the headers carry.
-  The model sees the optimized SKILL.md instead of the stock prompt. Without those headers, the Proxy-Agent
-  behaves exactly as before.</p>
-
-  <p><strong>The tools go into a remote REPL.</strong> AppWorld can already serve a task's world over HTTP, with
-  its own environment server. Each trial gets its own server, and before the agent's first step the candidate's
-  helpers and API notes are loaded into that server's REPL, exactly as the direct approach loads them. From then
-  on the agent simply finds them there.</p>
-
-  <p>The agent's code is untouched. The one patch is an 18-line hook in AppWorld's model client that lets it send
-  those extra headers.</p>
+  <p>The agent's code is untouched.</p>
 
   <div class="todo">TODO: Add the flow diagram: onboarding once · each iteration · each trial.
     <small>Draft: ~/aw_eval/diagrams/appworld_blackbox_flow.svg</small></div>
 
   <h2>One variable: the delivery</h2>
 
-  <p>As in the first post, we ran the same optimization twice and changed only how a candidate reaches the
-  model. Both approaches used the same 10 tasks from AppWorld's train and dev splits, 5 trials each, 3 hill-climb
-  iterations, the same significance gate, the same agent model (<code>gpt-oss-120b</code>) and the same
-  optimizer (Claude Code with <code>claude-sonnet-5-5</code>). The search runs in about 20 to 30 minutes.</p>
-
-  <div class="todo">TODO: Add the "what is identical, what is not" table.</div>
-
-  <p>Because the search fits its 10 tasks, its score is optimistic. The honest number comes from a
-  <strong>final window</strong>: the starting capability and the best candidate, scored side by side on 40 tasks
-  from AppWorld's official <code>test_normal</code> split that the optimizer never saw.</p>
+  <p>As we did in the first post, we ran the same optimization twice and changed only how a candidate reaches the
+  model. Both approaches used the same 10 tasks from AppWorld, 10 trials each, 3 hill-climb
+  iterations, the same agent model (<code>gpt-oss-120b</code>) and the same
+  optimizer (Claude Code with <code>claude-sonnet-5-5</code>). The optimization takes about 25 to 35 minutes.</p>
 
   <figure>
-    <img src="images/fig-direct-vs-blackbox-appworld.png?v=2" alt="Direct and blackbox side by side on AppWorld: gain over the starting capability +0.410 vs +0.350, val 0.450 to 0.860 vs 0.610 to 0.960, optimizer spend $1.30 vs $1.10">
-    <figcaption>Direct and blackbox side by side, from the two cap-evolve run folders (Nov 29): 10 random train+dev tasks × 10 trials, 3 iterations.</figcaption>
+    <img src="images/fig-direct-vs-blackbox-appworld.png?v=3" alt="Direct and blackbox side by side on AppWorld: gain over the starting capability +0.410 vs +0.350, val 0.450 to 0.860 vs 0.610 to 0.960, optimizer spend $1.30 vs $1.10">
+    <figcaption>Direct and blackbox side by side, from the two cap-evolve runs (Nov 29)</figcaption>
   </figure>
-
-  <div class="todo">TODO: Add the held-out test row (seed → best) once the final window has run for both approaches.</div>
 
   <figure>
     <img src="images/fig-val-per-iter-appworld.png?v=1" alt="Validation score per iteration on AppWorld. Direct: seed 0.450, iter 1 0.860, iter 2 0.850, iter 3 0.800. Blackbox: seed 0.610, iter 1 0.830, iter 2 0.960, iter 3 0.960. Error bars are one standard error across the 10 tasks">
@@ -135,42 +108,31 @@
 
   <div class="todo">TODO: Add the failure-type table, both approaches.</div>
 
-  <p><strong>One systematic difference: where the worked example lives.</strong> In the direct approach, the
-  stock worked example reaches the model as real chat turns. In the black-box approach it is text inside the
+  <p><strong>One systematic difference: where the worked example lives.</strong> In the direct approach,
+  AppWorld's worked example reaches the model as real chat turns. In the black-box approach it is text inside the
   system prompt. That small change is visible. The direct agent imitates the example's last step more
   literally, and passes an answer on action tasks more often. The black-box agent sometimes keeps writing
   the transcript itself, inventing a "USER: Output:" turn, and its optimizer spent part of its budget on a rule
   against that.</p>
 
-  <p><strong>Ten tasks are enough to learn, not always to generalize.</strong> Every search improved its
+  <p><strong>Ten tasks are enough to learn, not always to generalize.</strong> Every run improved its
   validation score. On held-out tasks, some runs' best candidates were clearly better than the starting point,
-  and others were within noise: a 10-task search can learn rules too specific to its own tasks. The final window
+  and others were within noise: optimizing on just 10 tasks can teach rules too specific to those tasks. The final window
   is what tells them apart.</p>
 
   <div class="todo">TODO: Add the held-out results across runs (each run: val gain vs test gain).</div>
 
-  <h2>Two lessons from the plumbing</h2>
-
-  <ul>
-    <li><strong>One model, everywhere.</strong> The agent model must be the same in both approaches, including
-    the very first time the Proxy-Agent starts. The launcher now passes the agent's model to the Proxy-Agent before
-    the run begins, so a model configured elsewhere for another benchmark can't sneak in.</li>
-    <li><strong>The optimizer needs its own tools inside the sandbox.</strong> The optimizer runs isolated, so it
-    can't read the answers. Its lint must still be reachable from inside that isolation; when it isn't, the
-    optimizer works blind and its candidates get rejected before they ever run.</li>
-  </ul>
-
   <h2>Try it</h2>
 
   <p>The AppWorld example lives in <code>benchmarks/appworld/examples/react_agent</code>, with one folder per
-  approach. One command sets everything up, and one runs the 10-task search:</p>
+  approach. One command sets everything up, and one runs the optimization on the 10 tasks:</p>
 
 <pre><code>bash setup.sh --blackbox
 bash run.sh --blackbox --fix10</code></pre>
 
   <h2>Taking the winner home</h2>
 
-  <p>A black-box candidate is not locked inside the Store. Its three parts map back onto a stock AppWorld copy: the
+  <p>A black-box candidate is not locked inside the Store. Its three parts map back onto an unmodified copy of AppWorld: the
   rules it added go into AppWorld's own prompt file, at the same place, with the worked example left as real chat
   turns; its helpers and API notes are loaded into the REPL once, before the agent's first step. Nothing else
   changes. Run on the same 10 tasks × 10 trials, the patched copy scored 89%, against 47% for the unpatched one,
@@ -179,7 +141,7 @@ bash run.sh --blackbox --fix10</code></pre>
   <h2>What we learned</h2>
 
   <p>The black-box approach carried over from a tool-calling agent to an agent that writes code. With the prompt
-  served by the Store and the helpers loaded into a remote REPL, cap-evolve optimized AppWorld's stock agent
+  served by the Store and the helpers loaded into a remote REPL, cap-evolve optimized AppWorld's own agent
   without editing a line of it, and the two approaches behaved alike: the same failures, the same first fixes,
   a similar bill. The differences we did see come from one place, the delivery of the worked example, which is
   worth knowing about when you put any agent behind a proxy.</p>
