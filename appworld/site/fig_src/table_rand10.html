@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    html, body { margin: 0; background: #fff; }
+    body { padding: 0; }
+    .shot { width: 720px; padding: 16px; zoom: 2; }
+    .card { margin: 0; }
+  </style>
+</head>
+<body>
+<div class="shot">
+  <div class="card">
+    <div class="eyebrow">AppWorld · cap-evolve run folders</div>
+    <h3>Direct and blackbox, side by side</h3>
+    <table>
+      <thead><tr><th></th><th class="num">Direct</th><th class="num">Blackbox</th></tr></thead>
+      <tbody>
+        <tr><td>Gain over the starting capability</td><td class="num">+0.410</td><td class="num">+0.350</td></tr>
+        <tr><td>± one standard error</td><td class="num">0.087</td><td class="num">0.112</td></tr>
+        <tr><td>Val (same 10 tasks): starting capability → best</td><td class="num">0.450 → 0.860</td><td class="num">0.610 → 0.960</td></tr>
+        <tr><td>Optimizer tokens</td><td class="num">2.6M</td><td class="num">2.3M</td></tr>
+        <tr><td>Optimizer spend</td><td class="num">$1.30</td><td class="num">$1.10</td></tr>
+        <tr><td>Optimizer time</td><td class="num">6 min</td><td class="num">5 min</td></tr>
+        <tr><td>Benchmark time (baseline, iterations)</td><td class="num">18 min</td><td class="num">28 min</td></tr>
+      </tbody>
+    </table>
+    <p class="src">Source: the two cap-evolve run folders, both measured on Nov 29. 10 random train+dev tasks × 10 trials,
+      3 iterations, gpt-oss-120b; the optimizer edits the system prompt and tools. Train and val are the same
+      10 tasks; no held-out test split.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    html, body { margin: 0; background: #fff; }
+    body { font-family: -apple-system, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+    .shot { width: 760px; padding: 12px 20px; zoom: 2; }
+    .frame { border: 1px solid #e3e5ea; border-radius: 10px; padding: 14px 16px; }
+    svg { display: block; width: 100%; height: auto; }
+    .box { fill: #eef0f3; stroke: #d6d9df; stroke-width: 1; }
+    .box-accent { fill: #eef1fe; stroke: #4a5fd0; stroke-width: 1.5; }
+    .label { fill: #1f2328; font-size: 12px; font-weight: 600; text-anchor: middle; }
+    .sub { fill: #6b7280; font-size: 9.5px; text-anchor: middle; }
+    .arrow { stroke: #6b6f78; stroke-width: 1.5; fill: none; }
+    .arrow-accent { stroke: #3b4bb5; stroke-width: 1.5; fill: none; }
+    .dash { stroke-dasharray: 5 4; }
+    .cap { fill: #6b7280; font-size: 9.5px; text-anchor: middle; }
+    .cap-l { fill: #6b7280; font-size: 9.5px; text-anchor: start; }
+  </style>
+</head>
+<body>
+<div class="shot"><div class="frame">
+<svg viewBox="0 0 720 336" role="img" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666a72"/>
+    </marker>
+  </defs>
+
+  <!-- legend -->
+  <line class="arrow" x1="20" y1="14" x2="44" y2="14"/><text class="cap" x="76" y="17">request</text>
+  <line class="arrow dash" x1="112" y1="14" x2="136" y2="14"/><text class="cap" x="170" y="17">response</text>
+
+  <!-- row 1 -->
+  <rect class="box" x="20" y="40" width="150" height="56" rx="8"/>
+  <text class="label" x="95" y="62">agent under test</text>
+  <text class="sub" x="95" y="76">AppWorld's stock</text>
+  <text class="sub" x="95" y="88">ReAct code agent</text>
+
+  <rect class="box-accent" x="285" y="40" width="150" height="56" rx="8"/>
+  <text class="label" x="360" y="62">Proxy-Agent :7000</text>
+  <text class="sub" x="360" y="76">drops the stock prompt,</text>
+  <text class="sub" x="360" y="88">renders store_skill for this task</text>
+
+  <rect class="box" x="550" y="40" width="150" height="56" rx="8"/>
+  <text class="label" x="625" y="64">the real model</text>
+  <text class="sub" x="625" y="80">gpt-oss-120b</text>
+
+  <!-- row 2 -->
+  <rect class="box" x="20" y="160" width="150" height="56" rx="8"/>
+  <text class="label" x="95" y="182">AppWorld env server</text>
+  <text class="sub" x="95" y="196">one per trial: the task's</text>
+  <text class="sub" x="95" y="208">world and its Python REPL</text>
+
+  <rect class="box-accent" x="285" y="160" width="150" height="56" rx="8"/>
+  <text class="label" x="360" y="182">Store :8000</text>
+  <text class="sub" x="360" y="196">holds store_skill: the prompt</text>
+  <text class="sub" x="360" y="208">as a SKILL.md template</text>
+
+  <!-- row 3 -->
+  <rect class="box" x="20" y="268" width="150" height="56" rx="8"/>
+  <text class="label" x="95" y="292">episode worker</text>
+  <text class="sub" x="95" y="308">cap-evolve, one per trial</text>
+
+  <!-- agent <-> proxy -->
+  <line class="arrow-accent" x1="170" y1="58" x2="283" y2="58" marker-end="url(#ah)"/>
+  <text class="cap" x="227" y="50">prompt + headers</text>
+  <line class="arrow-accent dash" x1="283" y1="78" x2="172" y2="78" marker-end="url(#ah)"/>
+  <text class="cap" x="227" y="92">next step's code</text>
+
+  <!-- proxy <-> model -->
+  <line class="arrow" x1="435" y1="58" x2="548" y2="58" marker-end="url(#ah)"/>
+  <text class="cap" x="492" y="50">SKILL.md + task</text>
+  <line class="arrow dash" x1="548" y1="78" x2="437" y2="78" marker-end="url(#ah)"/>
+  <text class="cap" x="492" y="92">model reply</text>
+
+  <!-- proxy <-> store -->
+  <line class="arrow-accent" x1="352" y1="96" x2="352" y2="158" marker-end="url(#ah)"/>
+  <text class="cap" x="314" y="130">get store_skill</text>
+  <line class="arrow-accent dash" x1="368" y1="158" x2="368" y2="98" marker-end="url(#ah)"/>
+  <text class="cap-l" x="378" y="130">SKILL.md template</text>
+
+  <!-- agent <-> env server -->
+  <line class="arrow" x1="87" y1="96" x2="87" y2="158" marker-end="url(#ah)"/>
+  <text class="cap" x="56" y="130">run code</text>
+  <line class="arrow dash" x1="103" y1="158" x2="103" y2="98" marker-end="url(#ah)"/>
+  <text class="cap" x="136" y="130">output</text>
+
+  <!-- worker <-> env server -->
+  <line class="arrow" x1="87" y1="268" x2="87" y2="218" marker-end="url(#ah)"/>
+  <line class="arrow dash" x1="103" y1="218" x2="103" y2="266" marker-end="url(#ah)"/>
+  <text class="cap-l" x="118" y="238">before step 1: loads the candidate's helpers and API notes into the REPL</text>
+  <text class="cap-l" x="118" y="254">after the last step: scores the world, exactly as the direct approach does</text>
+</svg>
+</div></div>
+</body>
+</html>
