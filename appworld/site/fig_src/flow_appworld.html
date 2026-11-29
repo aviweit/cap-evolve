@@ -35,17 +35,17 @@
   <!-- row 1 -->
   <rect class="box" x="20" y="40" width="150" height="56" rx="8"/>
   <text class="label" x="95" y="62">agent under test</text>
-  <text class="sub" x="95" y="76">AppWorld's stock</text>
-  <text class="sub" x="95" y="88">ReAct code agent</text>
+  <text class="sub" x="95" y="76">AppWorld's ReAct</text>
+  <text class="sub" x="95" y="88">code agent</text>
 
   <rect class="box-accent" x="285" y="40" width="150" height="56" rx="8"/>
   <text class="label" x="360" y="62">Proxy-Agent :7000</text>
-  <text class="sub" x="360" y="76">drops the stock prompt,</text>
-  <text class="sub" x="360" y="88">renders store_skill for this task</text>
+  <text class="sub" x="360" y="76">swaps the demo chat turns for</text>
+  <text class="sub" x="360" y="88">store_skill as system prompt</text>
 
   <rect class="box" x="550" y="40" width="150" height="56" rx="8"/>
   <text class="label" x="625" y="64">the real model</text>
-  <text class="sub" x="625" y="80">gpt-oss-120b</text>
+  <text class="sub" x="625" y="80">routes requests to the LLM</text>
 
   <!-- row 2 -->
   <rect class="box" x="20" y="160" width="150" height="56" rx="8"/>
@@ -61,7 +61,7 @@
   <!-- row 3 -->
   <rect class="box" x="20" y="268" width="150" height="56" rx="8"/>
   <text class="label" x="95" y="292">episode worker</text>
-  <text class="sub" x="95" y="308">cap-evolve, one per trial</text>
+  <text class="sub" x="95" y="308">one per trial</text>
 
   <!-- agent <-> proxy -->
   <line class="arrow-accent" x1="170" y1="58" x2="283" y2="58" marker-end="url(#ah)"/>
@@ -90,8 +90,8 @@
   <!-- worker <-> env server -->
   <line class="arrow" x1="87" y1="268" x2="87" y2="218" marker-end="url(#ah)"/>
   <line class="arrow dash" x1="103" y1="218" x2="103" y2="266" marker-end="url(#ah)"/>
-  <text class="cap-l" x="118" y="238">before step 1: loads the candidate's helpers and API notes into the REPL</text>
-  <text class="cap-l" x="118" y="254">after the last step: scores the world, exactly as the direct approach does</text>
+  <text class="cap-l" x="118" y="238">loads the candidate's helpers and API notes into the REPL</text>
+  <text class="cap-l" x="118" y="254">then scores the world, exactly as the direct approach does</text>
 </svg>
 </div></div>
 </body>

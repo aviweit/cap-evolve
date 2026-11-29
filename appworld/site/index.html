@@ -32,7 +32,7 @@
   approach still work when the agent doesn't call tools at all, but <strong>writes Python code</strong>
   against a world of apps?</p>
 
-  <p>It does. And when we take the black-box run's best candidate back into a stock AppWorld, with no proxy and no
+  <p>It does. And when we take the black-box run's best candidate back into AppWorld, with no proxy and no
   Skillberry, it lifts the score on its 10 tasks from 47% to 89%.</p>
 
   <figure>
@@ -53,8 +53,10 @@
 
   <p><strong>What is AppWorld?</strong> <a href="https://appworld.dev">AppWorld</a> is a benchmark of everyday
   tasks across nine simulated apps: Spotify, Venmo, a phone, a file system, notes and more. A task reads like
-  "Add a comment, 'Thanks!', to all the Venmo payments I received from my friends in the last 7 days". The agent
-  solves it by writing Python, step by step, in a REPL that holds the task's world, calling the apps' APIs. A task
+  "Add a comment, 'Thanks!', to all the Venmo payments I received from my friends in the last 7 days". A REPL
+  (Read–Eval–Print Loop) is an interactive coding shell, like Python's interactive shell: it reads your code, runs
+  it, prints the result, and repeats. The agent solves the task by writing Python, step by step, in a REPL that holds
+  the task's world, calling the apps' APIs. A task
   passes only if the world's final state passes AppWorld's own checks, and nothing else changed.</p>
 
   <p>We used AppWorld's own <strong>ReAct code agent</strong>, exactly as it ships. Two things make it a harder
@@ -63,7 +65,7 @@
     <li><strong>Its prompt is its own.</strong> On every call, the agent sends AppWorld's stock prompt: its rules
     and a long worked example of a conversation, 22 messages in all, before the actual task.</li>
     <li><strong>Its tools are code.</strong> What helps this agent most is not a new tool schema but helper
-    functions waiting in its REPL, and notes about the APIs.</li>
+    functions injected into its REPL, and notes about the APIs.</li>
   </ul>
 
   <h2>How the black-box approach reaches a coding agent</h2>
@@ -72,8 +74,8 @@
   API notes. Only the way they reach the agent differs.</p>
 
   <figure>
-    <img src="images/fig-blackbox-flow-appworld.png?v=2" alt="The AppWorld blackbox flow: AppWorld's stock ReAct code agent sends its prompt and headers to the Skillberry Proxy-Agent, which drops the stock prompt, renders store_skill's SKILL.md template from the Skillberry Store for this task and calls the real model; the agent runs each step's code in its trial's AppWorld environment server; the episode worker loads the candidate's helpers and API notes into that REPL before step 1 and scores the world after the last step">
-    <figcaption>The agent calls the Proxy-Agent instead of the model. The Proxy-Agent swaps the agent's stock prompt for one skill from the Store; the agent's code runs in its trial's own AppWorld world, where the candidate's helpers and API notes are waiting.</figcaption>
+    <img src="images/fig-blackbox-flow-appworld.png?v=5" alt="The AppWorld blackbox flow: AppWorld's ReAct code agent sends its prompt and headers to the Skillberry Proxy-Agent, which swaps the demo chat turns for store_skill as the system prompt, renders the SKILL.md template it gets from the Skillberry Store, and makes the upstream call to the real model; the agent runs each step's code in its trial's remote REPL service, the task's world and its Python REPL">
+    <figcaption>The agent calls the Proxy-Agent instead of the model. The Proxy-Agent swaps the agent's demo chat turns for the ones of the store skill, as the system prompt; the agent's code runs in its remote trial's AppWorld execution environment.</figcaption>
   </figure>
 
   <p><strong>The prompt becomes a store skill.</strong> The skill's <code>SKILL.md</code> holds AppWorld's stock
