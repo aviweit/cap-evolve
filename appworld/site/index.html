@@ -28,10 +28,10 @@
   agent's model calls, and the agent itself is never edited. On τ²-bench, the black-box approach measured
   a similar improvement to the direct approach, which edits the agent's files.</p>
 
-  <p>This post discusses whether the black-box approach works well for a different agent: an
+  <p>This post shows that the black-box approach works well for a different agent: an
     agent that writes <strong>code</strong> instead of calling tools.</p>
 
-  <p>According to our experiments, the black-box approach improves it. When we take the black-box run's best candidate back into AppWorld, with no proxy and no
+  <p>We will show in this post that the black-box approach improves this agent. When we take the black-box run's best candidate back into AppWorld, with no proxy and no
   Skillberry, it lifts the score on its 10 tasks from 47% to 89%.</p>
 
   <figure>
@@ -77,7 +77,7 @@
   helpers and API notes are loaded into that server's REPL. From then
   on the agent finds them there.</p>
 
-  <p>The agent's code is untouched.</p>
+  <p><strong>The agent's code is untouched.</strong></p>
 
   <div class="todo">TODO: Add the flow diagram: onboarding once · each iteration · each trial.
     <small>Draft: ~/aw_eval/diagrams/appworld_blackbox_flow.svg</small></div>
@@ -140,11 +140,10 @@ bash run.sh --blackbox --fix10</code></pre>
 
   <h2>What we learned</h2>
 
-  <p>The black-box approach carried over from a tool-calling agent to an agent that writes code. With the prompt
-  served by the Store and the helpers loaded into a remote REPL, cap-evolve optimized AppWorld's own agent
-  without editing a line of it, and the two approaches behaved alike: the same failures, the same first fixes,
-  a similar bill. The differences we did see come from one place, the delivery of the worked example, which is
-  worth knowing about when you put any agent behind a proxy.</p>
+  <p>We found that the black-box approach improves both a tool-calling agent and an agent that writes code. A
+  candidate is delivered into the Store (the prompt) and the remote REPL (the tools), and reaches the model through
+  the Proxy-Agent. cap-evolve optimized AppWorld's own agent without editing a line of it, and the two approaches
+  behaved alike: similar cost, failures and fixes.</p>
 
   <p>cap-evolve is open source, Apache-2.0: <a href="https://github.com/skillberry-ai/cap-evolve">github.com/skillberry-ai/cap-evolve</a>.
   If this was useful, ⭐ star the repo; it is how other people find it.</p>
