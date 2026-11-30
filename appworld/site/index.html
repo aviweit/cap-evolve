@@ -79,8 +79,10 @@
 
   <p><strong>The agent's code is untouched.</strong></p>
 
-  <div class="todo">TODO: Add the flow diagram: onboarding once · each iteration · each trial.
-    <small>Draft: ~/aw_eval/diagrams/appworld_blackbox_flow.svg</small></div>
+  <figure>
+    <img src="images/fig0-blackbox-flow.png?v=1" alt="The blackbox flow: the agent calls the Skillberry Proxy-Agent, which reads the skill from the Skillberry Store and calls the real model; the Store's tools reach the benchmark's environment service; the user simulator calls the model directly">
+    <figcaption>The agent calls the Proxy-Agent instead of the model. The Proxy-Agent serves one skill from the Store, whose tools run against the benchmark's environment service.</figcaption>
+  </figure>
 
   <h2>One variable: the delivery</h2>
 
@@ -90,8 +92,8 @@
   optimizer (Claude Code with <code>claude-sonnet-5-5</code>). The optimization takes about 25 to 35 minutes.</p>
 
   <figure>
-    <img src="images/fig-direct-vs-blackbox-appworld.png?v=3" alt="Direct and blackbox side by side on AppWorld: gain over the starting capability +0.410 vs +0.350, val 0.450 to 0.860 vs 0.610 to 0.960, optimizer spend $1.30 vs $1.10">
-    <figcaption>Direct and blackbox side by side, from the two cap-evolve runs (Nov 29)</figcaption>
+    <img src="images/fig-direct-vs-blackbox-appworld.png?v=4" alt="Direct and blackbox side by side on AppWorld: gain over the starting capability +0.410 vs +0.350, val 0.450 to 0.860 vs 0.610 to 0.960, optimizer spend $1.30 vs $1.10">
+    <figcaption>Direct and blackbox side by side, from the two cap-evolve runs (Nov 29)<br><small>* Trials run in parallel: 24 at a time for direct, 10 for blackbox.</small></figcaption>
   </figure>
 
   <figure>
@@ -101,12 +103,10 @@
 
   <h2>What we found</h2>
 
-  <p><strong>The same agent, with the same weaknesses.</strong> Both approaches fail on the same tasks, for the
-  same reasons: a wrong answer, a missing or extra change to an app's state. The optimizers also went after the
+  <p><strong>The same agent, with the same weaknesses.</strong> Both approaches fail tasks for the same three reasons: a missing change, a wrong answer, or an answer on an action
+  task. The optimizers also went after the
   same top failure first: on tasks that ask for an action, the agent often "answers" anyway when it finishes, and
   AppWorld counts that as wrong. Both added a rule and a helper for it.</p>
-
-  <div class="todo">TODO: Add the failure-type table, both approaches.</div>
 
   <p><strong>One systematic difference: where the worked example lives.</strong> In the direct approach,
   AppWorld's worked example reaches the model as real chat turns. In the black-box approach it is text inside the
@@ -124,8 +124,8 @@
 
   <h2>Try it</h2>
 
-  <p>The AppWorld example lives in <code>benchmarks/appworld/examples/react_agent</code>, with one folder per
-  approach. One command sets everything up, and one runs the optimization on the 10 tasks:</p>
+  <p>The AppWorld example lives in <a href="https://github.com/skillberry-ai/cap-evolve/tree/main/benchmarks/appworld/examples/react_agent"><code>benchmarks/appworld/examples/react_agent</code></a>.
+  One command sets everything up, and one runs the optimization on the 10 tasks:</p>
 
 <pre><code>bash setup.sh --blackbox
 bash run.sh --blackbox --fix10</code></pre>
