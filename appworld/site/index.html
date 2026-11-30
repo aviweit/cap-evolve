@@ -19,7 +19,7 @@
   <h1>The Black-Box Approach, Part 2: Optimizing an AppWorld Coding Agent Without Touching It</h1>
   <p class="subtitle">The <a href="https://medium.com/@weit_36383/the-black-box-approach-optimizing-agent-capabilities-with-capevolve-without-modifying-the-agent-a875b85e442b">first post</a> optimized a customer-service agent's tools from the outside. This one asks
   the same question of a very different agent: one that writes and runs its own code.</p>
-  <div class="byline"><div class="avatar"></div><div><b>Avi Weit</b> · 6 min read · Draft</div></div>
+  <div class="byline"><div class="avatar"></div><div><b>Avi Weit</b> · 5 min read · Draft</div></div>
 
   <p>In <a href="https://medium.com/@weit_36383/the-black-box-approach-optimizing-agent-capabilities-with-capevolve-without-modifying-the-agent-a875b85e442b">the first post</a>, we optimized a τ²-bench agent's tools with
   cap-evolve's <strong>black-box approach</strong>: the optimized capability lives in the
@@ -103,32 +103,12 @@
 
   <h2>What we found</h2>
 
-  <p><strong>The same agent, with the same weaknesses.</strong> Both approaches fail tasks for the same three reasons: a missing change, a wrong answer, or an answer on an action
-  task. The optimizers also went after the
+  <p><strong>The same agent, with the same weaknesses.</strong> Both approaches fail tasks for the same three reasons: the agent leaves out a change the task asks for
+  (for example, it never sends the message), it gives a wrong answer to a question, or it finishes a task that only
+  asks for an action (such as "send a message to my parents") by also returning an answer, which AppWorld counts as
+  wrong. The optimizers also went after the
   same top failure first: on tasks that ask for an action, the agent often "answers" anyway when it finishes, and
   AppWorld counts that as wrong. Both added a rule and a helper for it.</p>
-
-  <p><strong>One systematic difference: where the worked example lives.</strong> In the direct approach,
-  AppWorld's worked example reaches the model as real chat turns. In the black-box approach it is text inside the
-  system prompt. That small change is visible. The direct agent imitates the example's last step more
-  literally, and passes an answer on action tasks more often. The black-box agent sometimes keeps writing
-  the transcript itself, inventing a "USER: Output:" turn, and its optimizer spent part of its budget on a rule
-  against that.</p>
-
-  <p><strong>Ten tasks are enough to learn, not always to generalize.</strong> Every run improved its
-  validation score. On held-out tasks, some runs' best candidates were clearly better than the starting point,
-  and others were within noise: optimizing on just 10 tasks can teach rules too specific to those tasks. The final window
-  is what tells them apart.</p>
-
-  <div class="todo">TODO: Add the held-out results across runs (each run: val gain vs test gain).</div>
-
-  <h2>Try it</h2>
-
-  <p>The AppWorld example lives in <a href="https://github.com/skillberry-ai/cap-evolve/tree/main/benchmarks/appworld/examples/react_agent"><code>benchmarks/appworld/examples/react_agent</code></a>.
-  One command sets everything up, and one runs the optimization on the 10 tasks:</p>
-
-<pre><code>bash setup.sh --blackbox
-bash run.sh --blackbox --fix10</code></pre>
 
   <h2>Taking the winner home</h2>
 
@@ -137,6 +117,41 @@ bash run.sh --blackbox --fix10</code></pre>
   turns; its helpers and API notes are loaded into the REPL once, before the agent's first step. Nothing else
   changes. Run on the same 10 tasks × 10 trials, the patched copy scored 89%, against 47% for the unpatched one,
   with no proxy and no Skillberry in the loop.</p>
+
+  <figure>
+    <div class="card">
+      <div class="eyebrow">The patch · four mechanical rules</div>
+      <h3>How a black-box candidate becomes AppWorld's own prompt and REPL</h3>
+      <div class="grid2">
+        <div class="mini"><b>1 · AppWorld's prompt stays its own</b><p><code>instructions.txt</code> keeps its rules and its worked example as real chat turns. Only the lines the candidate added to its <code>SKILL.md</code> go in, at the same place.</p></div>
+        <div class="mini"><b>2 · One line names the helpers</b><p>A single line listing the candidate's helper functions goes right before the final task, where the direct approach puts it.</p></div>
+        <div class="mini amber"><b>3 · The tools become a REPL setup file</b><p>The candidate's <code>helpers.py</code> and its API notes are written to <code>repl_setup.py</code>, next to the prompt.</p></div>
+        <div class="mini amber"><b>4 · The agent loads them once</b><p>The agent's <code>initialize()</code> runs <code>repl_setup.py</code> in the task's world as soon as the world exists, so the helpers are waiting when the agent starts.</p></div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- TEMP REMOVED (Avi, 2026-11-30): restore by deleting this comment's markers
+  <h2>At this point, two limitations</h2>
+
+  <p><strong>Where the worked example lives.</strong> In the direct approach, AppWorld's worked example reaches the
+  model as real chat turns; in the black-box approach, it is text inside the system prompt. This small difference
+  shows up in the agent's behavior. With real chat turns, the agent follows the example's last step more closely, and
+  it also passes an answer on action tasks more often. With the example as text, the agent occasionally continues the
+  transcript on its own, for example by writing a "USER: Output:" turn.</p>
+
+  <p><strong>Ten tasks are a good start.</strong> Every run improved its validation score on its 10 tasks. Since
+  these are also the tasks it learned from, some of the rules it learns may be specific to them; scoring the best
+  candidates on tasks the optimizer never saw is the natural next step.</p>
+  -->
+
+  <h2>Try it</h2>
+
+  <p>The AppWorld example lives in <a href="https://github.com/skillberry-ai/cap-evolve/tree/main/benchmarks/appworld/examples/react_agent"><code>benchmarks/appworld/examples/react_agent</code></a>.
+  One command sets everything up, and the other one runs the optimization:</p>
+
+<pre><code>bash setup.sh --blackbox
+bash run.sh --blackbox</code></pre>
 
   <h2>What we learned</h2>
 
